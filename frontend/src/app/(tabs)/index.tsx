@@ -1,10 +1,22 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View, Pressable } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+  useColorScheme,
+} from "react-native";
+
+import { Colors } from "@/constants/theme";
 import { router } from "expo-router";
 
 import { getEntries } from "@/services/api";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme === "dark" ? "dark" : "light"];
+  const styles = createStyles(colors);
   const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,7 +54,7 @@ export default function HomeScreen() {
     .slice(0, 2);
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.title}>Work Hour Tracker</Text>
 
       <Text style={styles.subtitle}>Welcome back</Text>
@@ -71,7 +83,7 @@ export default function HomeScreen() {
       <Text style={styles.sectionTitle}>Recent Entries</Text>
 
       {!loading && recentEntries.length === 0 && (
-        <Text>No work entries yet.</Text>
+        <Text style={styles.emptyText}>No work entries yet.</Text>
       )}
 
       {recentEntries.map((entry) => (
@@ -89,91 +101,105 @@ export default function HomeScreen() {
           </Text>
         </View>
       ))}
-    </View>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-  },
+const createStyles = (colors: (typeof Colors)[keyof typeof Colors]) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      padding: 24,
+      backgroundColor: colors.background,
+    },
 
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-  },
+    title: {
+      fontSize: 28,
+      fontWeight: "700",
+      color: colors.text,
+    },
 
-  subtitle: {
-    fontSize: 16,
-    marginTop: 8,
-    marginBottom: 24,
-  },
+    subtitle: {
+      fontSize: 16,
+      marginTop: 8,
+      marginBottom: 24,
+      color: colors.textSecondary,
+    },
 
-  cardsContainer: {
-    flexDirection: "row",
-    gap: 12,
-  },
+    cardsContainer: {
+      flexDirection: "row",
+      gap: 12,
+    },
 
-  card: {
-    flex: 1,
-    padding: 20,
-    borderRadius: 12,
-    backgroundColor: "#f0f0f0",
-  },
+    card: {
+      flex: 1,
+      padding: 20,
+      borderRadius: 12,
+      backgroundColor: colors.backgroundElement,
+    },
 
-  cardValue: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
+    cardValue: {
+      fontSize: 24,
+      fontWeight: "700",
+      color: colors.text,
+    },
 
-  cardLabel: {
-    marginTop: 6,
-    fontSize: 14,
-  },
+    cardLabel: {
+      marginTop: 6,
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
 
-  addButton: {
-    marginTop: 24,
-    padding: 16,
-    borderRadius: 10,
-    backgroundColor: "#222",
-    alignItems: "center",
-  },
+    addButton: {
+      marginTop: 24,
+      padding: 16,
+      borderRadius: 10,
+      backgroundColor: colors.text,
+      alignItems: "center",
+    },
 
-  addButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
+    addButtonText: {
+      color: colors.background,
+      fontSize: 16,
+      fontWeight: "600",
+    },
 
-  sectionTitle: {
-    marginTop: 32,
-    marginBottom: 12,
-    fontSize: 20,
-    fontWeight: "700",
-  },
+    sectionTitle: {
+      marginTop: 32,
+      marginBottom: 12,
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.text,
+    },
 
-  entry: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
-  },
+    entry: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.backgroundSelected,
+    },
 
-  entryDate: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
+    entryDate: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
 
-  entryDetails: {
-    marginTop: 4,
-    fontSize: 14,
-  },
+    entryDetails: {
+      marginTop: 4,
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
 
-  entryAmount: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-});
+    entryAmount: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+
+    emptyText: {
+      color: colors.textSecondary,
+    },
+  });

@@ -1,14 +1,26 @@
 import { useState } from "react";
-import { View, Text, StyleSheet, Pressable, Platform } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  Platform,
+  useColorScheme,
+} from "react-native";
+import { Colors } from "@/constants/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
 import { getSummary } from "@/services/api";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 function formatDate(date: Date) {
   return date.toISOString().split("T")[0];
 }
 
 export default function SummaryScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme === "dark" ? "dark" : "light"];
+  const styles = createStyles(colors);
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
 
@@ -47,7 +59,7 @@ export default function SummaryScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.title}>Summary</Text>
 
       <Text style={styles.label}>Start Date</Text>
@@ -146,88 +158,97 @@ export default function SummaryScreen() {
           </View>
         </View>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-  },
+const createStyles = (colors: (typeof Colors)[keyof typeof Colors]) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      padding: 24,
+      backgroundColor: colors.background,
+    },
 
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    marginBottom: 24,
-  },
+    title: {
+      fontSize: 28,
+      fontWeight: "700",
+      marginBottom: 24,
+      color: colors.text,
+    },
 
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginTop: 16,
-    marginBottom: 8,
-  },
+    label: {
+      fontSize: 16,
+      fontWeight: "600",
+      marginTop: 16,
+      marginBottom: 8,
+      color: colors.text,
+    },
 
-  dateButton: {
-    padding: 16,
-    borderRadius: 10,
-    backgroundColor: "#f0f0f0",
-  },
+    dateButton: {
+      padding: 16,
+      borderRadius: 10,
+      backgroundColor: colors.backgroundElement,
+    },
 
-  dateText: {
-    fontSize: 16,
-  },
+    dateText: {
+      fontSize: 16,
+      color: colors.text,
+    },
 
-  summaryButton: {
-    marginTop: 24,
-    padding: 16,
-    borderRadius: 10,
-    backgroundColor: "#222",
-    alignItems: "center",
-  },
+    summaryButton: {
+      marginTop: 24,
+      padding: 16,
+      borderRadius: 10,
+      backgroundColor: colors.text,
+      alignItems: "center",
+    },
 
-  summaryButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
+    summaryButtonText: {
+      color: colors.background,
+      fontSize: 16,
+      fontWeight: "600",
+    },
 
-  error: {
-    marginTop: 16,
-    color: "red",
-    fontSize: 14,
-  },
+    error: {
+      marginTop: 16,
+      color: colors.background === "#000000" ? "#F87171" : "#B91C1C",
+      fontSize: 14,
+    },
 
-  results: {
-    marginTop: 32,
-    flexDirection: "row",
-    gap: 12,
-  },
+    results: {
+      marginTop: 32,
+      flexDirection: "row",
+      gap: 12,
+    },
 
-  card: {
-    flex: 1,
-    padding: 20,
-    borderRadius: 12,
-    backgroundColor: "#f0f0f0",
-  },
+    card: {
+      flex: 1,
+      padding: 20,
+      borderRadius: 12,
+      backgroundColor: colors.backgroundElement,
+    },
 
-  cardValue: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
+    cardValue: {
+      fontSize: 24,
+      fontWeight: "700",
+      color: colors.text,
+    },
 
-  cardLabel: {
-    marginTop: 6,
-    fontSize: 14,
-  },
+    cardLabel: {
+      marginTop: 6,
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
 
-  webDateInput: {
-  padding: 12,
-  borderRadius: 10,
-  borderWidth: 1,
-  borderColor: "#ddd",
-  fontSize: 16,
-  width: "100%",
-},
-});
+    webDateInput: {
+      padding: 12,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.textSecondary,
+      fontSize: 16,
+      width: "100%",
+      color: colors.text,
+      backgroundColor: colors.backgroundElement,
+    },
+  });

@@ -7,12 +7,17 @@ import {
   Pressable,
   Platform,
   Alert,
+  useColorScheme,
 } from "react-native";
+import { Colors } from "@/constants/theme";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { saveEntry } from "@/services/api";
 
 export default function AddEntryScreen() {
+  const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme === "dark" ? "dark" : "light"];
+  const styles = createStyles(colors);
   const [date, setDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
@@ -102,7 +107,7 @@ export default function AddEntryScreen() {
             style={styles.input}
             onPress={() => setShowDatePicker(true)}
           >
-            <Text>{date.toLocaleDateString()}</Text>
+            <Text style={styles.dateText}>{date.toLocaleDateString()}</Text>
           </Pressable>
 
           {showDatePicker && (
@@ -124,6 +129,7 @@ export default function AddEntryScreen() {
         value={hoursWorked}
         onChangeText={setHoursWorked}
         placeholder="e.g. 8.5"
+        placeholderTextColor={colors.textSecondary}
         keyboardType="decimal-pad"
       />
 
@@ -135,6 +141,7 @@ export default function AddEntryScreen() {
         value={hourlyRate}
         onChangeText={setHourlyRate}
         placeholder="e.g. 10"
+        placeholderTextColor={colors.textSecondary}
         keyboardType="decimal-pad"
       />
 
@@ -146,54 +153,67 @@ export default function AddEntryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-  },
+const createStyles = (colors: (typeof Colors)[keyof typeof Colors]) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      padding: 24,
+      backgroundColor: colors.background,
+    },
 
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    marginBottom: 32,
-  },
+    title: {
+      fontSize: 28,
+      fontWeight: "700",
+      marginBottom: 32,
+      color: colors.text,
+    },
 
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 8,
-    marginTop: 16,
-  },
+    label: {
+      fontSize: 16,
+      fontWeight: "600",
+      marginBottom: 8,
+      marginTop: 16,
+      color: colors.text,
+    },
 
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 14,
-    fontSize: 16,
-  },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.textSecondary,
+      borderRadius: 8,
+      padding: 14,
+      fontSize: 16,
+      color: colors.text,
+      backgroundColor: colors.backgroundElement,
+    },
 
-  webDateInput: {
-    width: "100%",
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    fontSize: 16,
-    boxSizing: "border-box",
-  },
+    dateText: {
+      fontSize: 16,
+      color: colors.text,
+    },
 
-  saveButton: {
-    marginTop: 32,
-    padding: 16,
-    borderRadius: 10,
-    backgroundColor: "#222",
-    alignItems: "center",
-  },
+    webDateInput: {
+      width: "100%",
+      padding: 14,
+      borderWidth: 1,
+      borderColor: colors.textSecondary,
+      borderRadius: 8,
+      fontSize: 16,
+      boxSizing: "border-box",
+      color: colors.text,
+      backgroundColor: colors.backgroundElement,
+    },
 
-  saveButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-});
+    saveButton: {
+      marginTop: 32,
+      padding: 16,
+      borderRadius: 10,
+      backgroundColor: colors.text,
+      alignItems: "center",
+    },
+
+    saveButtonText: {
+      color: colors.background,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+  });
