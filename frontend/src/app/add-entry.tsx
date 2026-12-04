@@ -77,12 +77,9 @@ export default function AddEntryScreen() {
     return value.toISOString().split("T")[0];
   };
 
-  const handleDateChange = (event: any, selectedDate?: Date) => {
+  const handleDateChange = (selectedDate: Date) => {
     setShowDatePicker(false);
-
-    if (selectedDate) {
-      setDate(selectedDate);
-    }
+    setDate(selectedDate);
   };
 
   return (
@@ -115,7 +112,10 @@ export default function AddEntryScreen() {
               value={date}
               mode="date"
               display="default"
-              onChange={handleDateChange}
+              onValueChange={(_event, selectedDate) => {
+                handleDateChange(selectedDate);
+              }}
+              onDismiss={() => setShowDatePicker(false)}
             />
           )}
         </>

@@ -86,13 +86,11 @@ export default function SummaryScreen() {
             <DateTimePicker
               value={startDate}
               mode="date"
-              onChange={(event, selectedDate) => {
+              onValueChange={(_event, selectedDate) => {
                 setShowStartPicker(false);
-
-                if (selectedDate) {
-                  setStartDate(selectedDate);
-                }
+                setStartDate(selectedDate);
               }}
+              onDismiss={() => setShowStartPicker(false)}
             />
           )}
         </>
@@ -121,13 +119,11 @@ export default function SummaryScreen() {
             <DateTimePicker
               value={endDate}
               mode="date"
-              onChange={(event, selectedDate) => {
+              onValueChange={(_event, selectedDate) => {
                 setShowEndPicker(false);
-
-                if (selectedDate) {
-                  setEndDate(selectedDate);
-                }
+                setEndDate(selectedDate);
               }}
+              onDismiss={() => setShowEndPicker(false)}
             />
           )}
         </>
