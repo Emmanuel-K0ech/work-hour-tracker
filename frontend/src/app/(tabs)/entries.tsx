@@ -54,7 +54,10 @@ export default function EntriesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <ScrollView style={styles.container}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+      >
         <Text style={styles.title}>My Entries</Text>
 
         {entries.map((entry) => (
@@ -87,6 +90,10 @@ const createStyles = (colors: (typeof Colors)[keyof typeof Colors]) =>
       flex: 1,
       padding: 24,
       backgroundColor: colors.background,
+    },
+
+    scrollContent: {
+      paddingBottom: 100,
     },
 
     title: {

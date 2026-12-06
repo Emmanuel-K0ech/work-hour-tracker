@@ -1,5 +1,6 @@
 from openai import OpenAI
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import json
 
 from app.config import OPENAI_API_KEY
@@ -16,7 +17,9 @@ client = OpenAI(api_key=OPENAI_API_KEY)
 
 
 def get_instructions():
-    today = date.today().isoformat()
+    today = datetime.now(
+        ZoneInfo("America/New_York")
+    ).date().isoformat()
 
     return f"""
 You are the AI assistant for a Work Hour Tracker application.
