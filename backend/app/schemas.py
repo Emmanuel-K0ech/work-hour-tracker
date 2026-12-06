@@ -1,16 +1,60 @@
-from pydantic import BaseModel
+from datetime import date as calendar_date
+from pydantic import BaseModel, Field, field_validator
 
-# Structure of data received from the user
+
 class EntryCreate(BaseModel):
     date: str
-    hours_worked: float
-    hourly_rate: float
+    hours_worked: float = Field(
+        gt=0,
+        le=24,
+        allow_inf_nan=False
+    )
+    hourly_rate: float = Field(
+        gt=0,
+        le=10000,
+        allow_inf_nan=False
+    )
 
-# Structure of data sent by the user to update an existing entry
+    @field_validator("date")
+    @classmethod
+    def validate_date(cls, value: str) -> str:
+        try:
+            parsed_date = calendar_date.fromisoformat(value)
+
+            if parsed_date.isoformat() != value:
+                raise ValueError
+
+        except ValueError:
+            raise ValueError(
+                "Date must be a valid date in YYYY-MM-DD format"
+            )
+
+        return value
+
+
 class EntryUpdate(BaseModel):
-    hours_worked: float
-    hourly_rate: float
+    hours_worked: float = Field(
+        gt=0,
+        le=24,
+        allow_inf_nan=False
+    )
+    hourly_rate: float = Field(
+        gt=0,
+        le=10000,
+        allow_inf_nan=False
+    )
 
-# Structure of agent request data
+
 class AgentRequest(BaseModel):
-    message: str
+    message: str = Field(
+        min_length=1,
+        max_length=2000
+    )
+
+    @field_validator("message", mode="before")
+    @classmethod
+    def validate_message(cls, value):
+        if isinstance(value, str):
+            return value.strip()
+
+        return value

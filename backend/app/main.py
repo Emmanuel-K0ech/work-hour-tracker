@@ -7,11 +7,22 @@ from app.models import create_tables
 from app.schemas import EntryCreate, EntryUpdate, AgentRequest
 from app.config import OPENAI_API_KEY
 from app.ai import process_message
+from fastapi import HTTPException
+
+from app.rate_limit import (
+    enforce_general_limit,
+    ai_minute_limiter,
+    ai_daily_limiter,
+    ai_execution_lock
+)
 
 create_tables()
 
 app = FastAPI(
-    dependencies=[Depends(verify_access_key)]
+    dependencies=[
+        Depends(verify_access_key),
+        Depends(enforce_general_limit)
+    ]
 )
 app.add_middleware(
     CORSMiddleware,
@@ -59,6 +70,21 @@ def update_entry_endpoint(date: str, entry: EntryUpdate):
 # creating an agent endpoint
 @app.post("/agent")
 def agent_endpoint(request: AgentRequest):
-    response = process_message(request.message)
-    return { "response": response }
 
+    if not ai_execution_lock.acquire(blocking=False):
+        raise HTTPException(
+            status_code=429,
+            detail="Another AI request is already processing.",
+            headers={"Retry-After": "5"}
+        )
+
+    try:
+        ai_minute_limiter.check()
+        ai_daily_limiter.check()
+
+        response = process_message(request.message)
+
+        return {"response": response}
+
+    finally:
+        ai_execution_lock.release()

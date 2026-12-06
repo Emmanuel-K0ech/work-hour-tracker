@@ -1,4 +1,4 @@
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import json
@@ -13,7 +13,15 @@ from app.services.entry import (
     get_entry,
 )
 
-client = OpenAI(api_key=OPENAI_API_KEY)
+MAX_API_CALLS = 5
+MAX_TOOL_CALLS = 10
+MAX_OUTPUT_TOKENS = 1000
+
+client = OpenAI(
+    api_key=OPENAI_API_KEY,
+    timeout=30.0,
+    max_retries=0
+)
 
 
 def get_instructions():
@@ -68,23 +76,30 @@ work-hour data, respond naturally.
 
 def ask_llm(user_message: str, input_items=None):
     if input_items is None:
-        input_items = [{"role": "user", "content": user_message}]
+        input_items = [
+            {"role": "user", "content": user_message}
+        ]
 
     return client.responses.create(
         model="gpt-4o-mini",
         instructions=get_instructions(),
         input=input_items,
-        tools=tools
+        tools=tools,
+        max_output_tokens=MAX_OUTPUT_TOKENS
     )
 
 def parse_arguments(arguments_str: str) -> dict:
-    """Convert tool arguments from JSON text into a Python dictionary."""
+    """Convert tool arguments into a Python dictionary."""
+
     try:
-        return json.loads(arguments_str)
-    except json.JSONDecodeError as error:
-        raise ValueError(
-            f"Invalid JSON format for arguments: {error}"
-        )
+        arguments = json.loads(arguments_str)
+    except json.JSONDecodeError:
+        raise ValueError("Invalid JSON tool arguments")
+
+    if not isinstance(arguments, dict):
+        raise ValueError("Tool arguments must be a JSON object")
+
+    return arguments
 
 
 def execute_tool(tool_name: str, arguments: dict):
@@ -124,65 +139,101 @@ def execute_tool(tool_name: str, arguments: dict):
 
 def process_message(user_message: str):
     """
-    Process a user message and execute existing tools until the
-    assistant can provide a final response.
+    Process user messages with controlled API usage
+    and tool execution limits.
     """
 
-    input_items = [{"role": "user", "content": user_message}]
+    input_items = [
+        {"role": "user", "content": user_message}
+    ]
 
-    # Prevent an unexpected tool-call loop from running indefinitely.
-    for _ in range(5):
-        response = ask_llm(user_message, input_items)
+    tool_call_count = 0
 
-        # Check every output item, not only response.output[0].
-        tool_calls = [
-            item for item in response.output
-            if item.type == "function_call"
-        ]
+    try:
+        for call_number in range(MAX_API_CALLS):
 
-        # No more tool calls: return the assistant's final answer.
-        if not tool_calls:
-            return {
-                "success": True,
-                "message": response.output_text
-            }
+            response = ask_llm(user_message, input_items)
 
-        # Preserve the model's response, including its function calls.
-        input_items.extend(response.output)
+            tool_calls = [
+                item for item in response.output
+                if item.type == "function_call"
+            ]
 
-        for tool_call in tool_calls:
-            try:
-                arguments = parse_arguments(tool_call.arguments)
-
-                result = execute_tool(
-                    tool_call.name,
-                    arguments
-                )
-
-                tool_output = {
-                    "success": True,
-                    "result": result
-                }
-
-            except Exception as error:
-                # Return the failure to the model rather than allowing
-                # it to assume that the operation succeeded.
-                tool_output = {
+            # Reject incomplete or failed responses
+            if response.status != "completed":
+                return {
                     "success": False,
-                    "error": str(error)
+                    "message": (
+                        "The assistant could not complete "
+                        "the response. Please try again."
+                    )
                 }
 
-            # Use the Responses API's proper function-call output format.
-            input_items.append({
-                "type": "function_call_output",
-                "call_id": tool_call.call_id,
-                "output": json.dumps(tool_output, default=str)
-            })
+            # Return the final response
+            if not tool_calls:
+                return {
+                    "success": True,
+                    "message": response.output_text
+                }
+
+            # Check whether another API call is available
+            if call_number == MAX_API_CALLS - 1:
+                break
+
+            # Prevent excessive tool execution
+            if tool_call_count + len(tool_calls) > MAX_TOOL_CALLS:
+                break
+
+            input_items.extend(response.output)
+
+            for tool_call in tool_calls:
+
+                tool_call_count += 1
+
+                try:
+                    arguments = parse_arguments(
+                        tool_call.arguments
+                    )
+
+                    result = execute_tool(
+                        tool_call.name,
+                        arguments
+                    )
+
+                    tool_output = {
+                        "success": result.get("success", False),
+                        "result": result
+                    }
+
+                except Exception:
+                    tool_output = {
+                        "success": False,
+                        "error": "Tool execution failed"
+                    }
+
+                input_items.append({
+                    "type": "function_call_output",
+                    "call_id": tool_call.call_id,
+                    "output": json.dumps(
+                        tool_output,
+                        default=str
+                    )
+                })
+
+    except OpenAIError:
+        return {
+            "success": False,
+            "message": (
+                "The AI service is temporarily unavailable. "
+                "Please try again later."
+            )
+        }
 
     return {
         "success": False,
         "message": (
-            "I couldn't complete that request because the assistant "
-            "exceeded its tool-call limit. Please try again."
+            "The assistant reached its execution limit. "
+            "Some operations may already have completed. "
+            "Please check your entries before retrying."
         )
     }
