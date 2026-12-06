@@ -1,6 +1,7 @@
 from app.database import get_db_connection
 from app.services.entry import get_entries, save_entry, update_entry, get_summary, get_entry
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from app.auth import verify_access_key
 from fastapi.middleware.cors import CORSMiddleware
 from app.models import create_tables
 from app.schemas import EntryCreate, EntryUpdate, AgentRequest
@@ -9,7 +10,9 @@ from app.ai import process_message
 
 create_tables()
 
-app = FastAPI()
+app = FastAPI(
+    dependencies=[Depends(verify_access_key)]
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
