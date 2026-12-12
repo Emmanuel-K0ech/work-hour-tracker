@@ -10,6 +10,7 @@ import {
   getAccessKey,
   saveAccessKey,
   removeAccessKey,
+  subscribeToSessionInvalidation,
 } from "@/services/auth";
 
 import { validateAccessKey } from "@/services/api";
@@ -23,15 +24,15 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-export function AuthProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const unsubscribe = subscribeToSessionInvalidation(() => {
+      setIsAuthenticated(false);
+    });
+
     const restoreSession = async () => {
       try {
         const key = await getAccessKey();
@@ -53,6 +54,8 @@ export function AuthProvider({
     };
 
     restoreSession();
+
+    return unsubscribe;
   }, []);
 
   const signIn = async (key: string): Promise<boolean> => {
