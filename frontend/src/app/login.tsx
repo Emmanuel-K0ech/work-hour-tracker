@@ -43,8 +43,12 @@ export default function LoginScreen() {
       }
 
       setAccessKey("");
-    } catch {
-      setError("Unable to authenticate. Please try again.");
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to authenticate. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
