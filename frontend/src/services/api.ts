@@ -84,10 +84,10 @@ async function authenticatedFetch(
     headers,
   });
 
- if (response.status === 401) {
-  await invalidateSession(accessKey);
-  throw new AuthenticationError();
-}
+  if (response.status === 401) {
+    await invalidateSession(accessKey);
+    throw new AuthenticationError();
+  }
 
   handleRateLimit(response);
 
@@ -111,7 +111,17 @@ export async function saveEntry(data: {
     throw new Error("Failed to save entry");
   }
 
-  return response.json();
+  const result = await response.json();
+
+  if (result.success !== true) {
+    throw new Error(
+      typeof result.message === "string" && result.message
+        ? result.message
+        : "Failed to save entry"
+    );
+  }
+
+  return result;
 }
 
 export async function getEntries() {

@@ -68,8 +68,14 @@ export default function AddEntryScreen() {
         ]);
       }
     } catch (error) {
-      console.error("Save entry error:", error);
-      alert("Failed to save entry.");
+      const message =
+        error instanceof Error ? error.message : "Failed to save entry.";
+
+      if (Platform.OS === "web") {
+        alert(message);
+      } else {
+        Alert.alert("Unable to save entry", message);
+      }
     }
   };
 
