@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -8,8 +8,7 @@ import {
 } from "react-native";
 
 import { Colors } from "@/constants/theme";
-import { router } from "expo-router";
-
+import { router, useFocusEffect } from "expo-router";
 import { getEntries } from "@/services/api";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -17,23 +16,51 @@ export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme === "dark" ? "dark" : "light"];
   const styles = createStyles(colors);
+
   const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadEntries();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
-  const loadEntries = async () => {
-    try {
-      const response = await getEntries();
-      setEntries(response.data);
-    } catch (error) {
-      console.error("Home entries error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      const loadEntries = async () => {
+        setLoading(true);
+        setError("");
+
+        try {
+          const response = await getEntries();
+
+          if (response.success !== true) {
+            throw new Error(response.message || "Failed to load entries.");
+          }
+
+          if (active) {
+            setEntries(response.data);
+          }
+        } catch (error) {
+          if (active) {
+            setError(
+              error instanceof Error
+                ? error.message
+                : "Failed to load entries.",
+            );
+          }
+        } finally {
+          if (active) {
+            setLoading(false);
+          }
+        }
+      };
+
+      loadEntries();
+
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   const now = new Date();
   const year = now.getFullYear();
@@ -66,13 +93,15 @@ export default function HomeScreen() {
 
       <View style={styles.cardsContainer}>
         <View style={styles.card}>
-          <Text style={styles.cardValue}>{loading ? "..." : hoursToday}</Text>
+          <Text style={styles.cardValue}>
+            {loading ? "..." : error ? "—" : hoursToday}
+          </Text>
           <Text style={styles.cardLabel}>Hours Today</Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardValue}>
-            {loading ? "..." : `$${earningsToday.toFixed(2)}`}
+            {loading ? "..." : error ? "—" : `$${earningsToday.toFixed(2)}`}
           </Text>
           <Text style={styles.cardLabel}>Earnings Today</Text>
         </View>
@@ -87,25 +116,33 @@ export default function HomeScreen() {
 
       <Text style={styles.sectionTitle}>Recent Entries</Text>
 
-      {!loading && recentEntries.length === 0 && (
+      {loading && <Text style={styles.emptyText}>Loading entries...</Text>}
+
+      {!loading && error !== "" && (
+        <Text style={styles.errorText}>{error}</Text>
+      )}
+
+      {!loading && !error && recentEntries.length === 0 && (
         <Text style={styles.emptyText}>No work entries yet.</Text>
       )}
 
-      {recentEntries.map((entry) => (
-        <View key={entry.id} style={styles.entry}>
-          <View>
-            <Text style={styles.entryDate}>{entry.date}</Text>
+      {!loading &&
+        !error &&
+        recentEntries.map((entry) => (
+          <View key={entry.id} style={styles.entry}>
+            <View>
+              <Text style={styles.entryDate}>{entry.date}</Text>
 
-            <Text style={styles.entryDetails}>
-              {entry.hours_worked} hours × ${entry.hourly_rate}/hour
+              <Text style={styles.entryDetails}>
+                {entry.hours_worked} hours × ${entry.hourly_rate}/hour
+              </Text>
+            </View>
+
+            <Text style={styles.entryAmount}>
+              ${(entry.hours_worked * entry.hourly_rate).toFixed(2)}
             </Text>
           </View>
-
-          <Text style={styles.entryAmount}>
-            ${(entry.hours_worked * entry.hourly_rate).toFixed(2)}
-          </Text>
-        </View>
-      ))}
+        ))}
     </SafeAreaView>
   );
 }
@@ -206,5 +243,10 @@ const createStyles = (colors: (typeof Colors)[keyof typeof Colors]) =>
 
     emptyText: {
       color: colors.textSecondary,
+    },
+
+    errorText: {
+      fontSize: 16,
+      color: colors.text,
     },
   });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -7,8 +7,8 @@ import {
   useColorScheme,
 } from "react-native";
 
+import { useFocusEffect } from "expo-router";
 import { Colors } from "@/constants/theme";
-
 import { getEntries } from "@/services/api";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -16,25 +16,51 @@ export default function EntriesScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme === "dark" ? "dark" : "light"];
   const styles = createStyles(colors);
+
   const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadEntries();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
-  const loadEntries = async () => {
-    try {
-      const response = await getEntries();
-      setEntries(response.data);
-    } catch (error) {
-      console.error("Get entries error:", error);
-      setError("Failed to load entries.");
-    } finally {
-      setLoading(false);
-    }
-  };
+      const loadEntries = async () => {
+        setLoading(true);
+        setError("");
+
+        try {
+          const response = await getEntries();
+
+          if (response.success !== true) {
+            throw new Error(response.message || "Failed to load entries.");
+          }
+
+          if (active) {
+            setEntries(response.data);
+          }
+        } catch (error) {
+          if (active) {
+            setError(
+              error instanceof Error
+                ? error.message
+                : "Failed to load entries.",
+            );
+          }
+        } finally {
+          if (active) {
+            setLoading(false);
+          }
+        }
+      };
+
+      loadEntries();
+
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   if (loading) {
     return (
@@ -86,6 +112,7 @@ const createStyles = (colors: (typeof Colors)[keyof typeof Colors]) =>
       flex: 1,
       backgroundColor: colors.background,
     },
+
     container: {
       flex: 1,
       padding: 24,
